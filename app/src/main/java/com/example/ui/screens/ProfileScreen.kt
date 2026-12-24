@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Groups
@@ -49,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,10 +63,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.example.data.GalleryPhoto
 import com.example.ui.AnjoFitUiState
 import com.example.ui.components.AvatarRing
+import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.StatusPill
 import com.example.ui.components.VerifiedBadge
 import com.example.ui.theme.LocalAnjoFitColors
@@ -89,6 +97,7 @@ fun ProfileScreen(
     val isAngel = uiState.activeRole == "anjo"
     val tabs = if (isAngel) ANGEL_TABS else REQUESTER_TABS
     var selectedTab by remember(isAngel) { mutableIntStateOf(0) }
+    var fullscreenPhoto by remember { mutableStateOf<GalleryPhoto?>(null) }
     val profile = uiState.currentProfile
 
     val displayName = profile?.fullName ?: uiState.session?.email?.substringBefore("@") ?: "Visitante AnjoFit"
@@ -119,18 +128,14 @@ fun ProfileScreen(
                         selected = !isAngel,
                         selectedColor = accents.rose,
                         onClick = { onSwitchRole("solicitante") },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("switch_role_requester")
+                        modifier = Modifier.weight(1f).testTag("switch_role_requester")
                     )
                     RoleSwitchOption(
                         label = "Anjo / Ajudador",
                         selected = isAngel,
                         selectedColor = accents.gold,
                         onClick = { onSwitchRole("anjo") },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("switch_role_angel")
+                        modifier = Modifier.weight(1f).testTag("switch_role_angel")
                     )
                 }
             }
@@ -155,11 +160,7 @@ fun ProfileScreen(
                         Spacer(Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = displayName,
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
+                                Text(displayName, style = MaterialTheme.typography.headlineSmall)
                                 if (profile?.isVerified == true) {
                                     Spacer(Modifier.width(6.dp))
                                     VerifiedBadge(isAngel = isAngel)
@@ -179,13 +180,9 @@ fun ProfileScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Spacer(Modifier.height(6.dp))
                             if (uiState.isPremiumActive) {
-                                StatusPill(
-                                    label = "★ AnjoFit Premium",
-                                    containerColor = accents.goldContainer,
-                                    contentColor = accents.onGoldContainer
-                                )
+                                Spacer(Modifier.height(6.dp))
+                                StatusPill("★ AnjoFit Premium", accents.goldContainer, accents.onGoldContainer)
                             }
                         }
                     }
@@ -204,29 +201,15 @@ fun ProfileScreen(
                         HorizontalDivider(color = accents.cardBorder)
                         Spacer(Modifier.height(12.dp))
                         Row(modifier = Modifier.fillMaxWidth()) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
+                            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("Pessoas ajudadas", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(
-                                    text = "${profile?.peopleHelpedCount ?: 0}",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                Text("${profile?.peopleHelpedCount ?: 0}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
                                 Text("Vidas impactadas", style = MaterialTheme.typography.labelSmall, color = accents.gold)
                             }
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
+                            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("Avaliação", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = String.format("%.1f", profile?.ratingAvg ?: 0.0),
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                    Text(String.format("%.1f", profile?.ratingAvg ?: 0.0), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(4.dp))
                                     Icon(Icons.Rounded.Star, contentDescription = null, tint = accents.gold, modifier = Modifier.size(22.dp))
                                 }
@@ -236,17 +219,11 @@ fun ProfileScreen(
                     }
 
                     Spacer(Modifier.height(14.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = onOpenCustomize,
                             shape = RoundedCornerShape(50),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("open_customize_profile_button")
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("open_customize_profile_button")
                         ) {
                             Icon(Icons.Rounded.Palette, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
@@ -255,10 +232,7 @@ fun ProfileScreen(
                         Button(
                             onClick = onOpenPremium,
                             shape = RoundedCornerShape(50),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("profile_open_premium_button")
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("profile_open_premium_button")
                         ) {
                             Icon(Icons.Rounded.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
@@ -294,22 +268,14 @@ fun ProfileScreen(
                         Button(
                             onClick = onLoginClick,
                             shape = RoundedCornerShape(50),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("profile_login_button")
-                        ) {
-                            Text("Entrar / Criar conta Supabase")
-                        }
+                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("profile_login_button")
+                        ) { Text("Entrar / Criar conta Supabase") }
                     } else {
                         Spacer(Modifier.height(4.dp))
                         OutlinedButton(
                             onClick = onLogoutClick,
                             shape = RoundedCornerShape(50),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("profile_logout_button")
+                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("profile_logout_button")
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
@@ -322,11 +288,7 @@ fun ProfileScreen(
 
         // Dynamic Tabs
         item {
-            ScrollableTabRow(
-                selectedTabIndex = selectedTab,
-                edgePadding = 0.dp,
-                containerColor = MaterialTheme.colorScheme.background
-            ) {
+            ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp, containerColor = MaterialTheme.colorScheme.background) {
                 tabs.forEachIndexed { idx, title ->
                     Tab(
                         selected = selectedTab == idx,
@@ -338,13 +300,12 @@ fun ProfileScreen(
             }
         }
 
-        // Tab content
         if (!isAngel) {
             when (selectedTab) {
                 0 -> {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLowest,
                             border = BorderStroke(1.dp, accents.cardBorder),
                             modifier = Modifier.fillMaxWidth()
@@ -361,7 +322,7 @@ fun ProfileScreen(
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     color = accents.roseContainer,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -376,56 +337,70 @@ fun ProfileScreen(
                             }
                         }
                     }
-                    // Mensagens em Destaque (with pin toggle for owner!)
+
+                    // Enhanced Mensagens em Destaque
                     item {
                         val highlighted = uiState.highlightedMessages.filter { it.isHighlighted }
                         val listToShow = highlighted.ifEmpty { uiState.highlightedMessages.take(3) }
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLowest,
                             border = BorderStroke(1.dp, accents.cardBorder),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text("Mensagens em Destaque", style = MaterialTheme.typography.titleMedium)
-                                    StatusPill(
-                                        label = "${highlighted.size} fixadas",
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.primary
-                                    )
+                                    StatusPill("${highlighted.size} fixadas", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary)
                                 }
                                 if (listToShow.isEmpty()) {
                                     Text(
-                                        text = "Quando receber comentários de incentivo, toque no alfinete em Personalizar Perfil para escolher quais aparecem aqui.",
+                                        text = "Quando alguém deixar palavras de carinho na sua história, você poderá escolher quais ficam fixadas aqui.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 } else {
                                     listToShow.forEach { msg ->
                                         Surface(
-                                            shape = RoundedCornerShape(14.dp),
-                                            color = if (msg.isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceContainerLow,
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = if (msg.isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                            else MaterialTheme.colorScheme.surfaceContainerLow,
+                                            border = BorderStroke(
+                                                1.dp,
+                                                if (msg.isHighlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else accents.cardBorder
+                                            ),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Row(
                                                 modifier = Modifier.padding(12.dp),
-                                                verticalAlignment = Alignment.CenterVertically
+                                                verticalAlignment = Alignment.Top
                                             ) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = msg.profiles?.fullName ?: "Anjo",
-                                                        style = MaterialTheme.typography.labelLarge
-                                                    )
+                                                AvatarRing(
+                                                    imageUrl = msg.profiles?.avatarUrl,
+                                                    fallbackInitial = msg.profiles?.fullName ?: "A",
+                                                    ringColor = if (msg.isHighlighted) MaterialTheme.colorScheme.primary else accents.gold,
+                                                    size = 40.dp
+                                                )
+                                                Spacer(Modifier.width(10.dp))
+                                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                        Text(msg.profiles?.fullName ?: "Anjo", style = MaterialTheme.typography.titleSmall)
+                                                        if (msg.isHighlighted) {
+                                                            StatusPill("Destaque", MaterialTheme.colorScheme.primary, Color.White)
+                                                        }
+                                                    }
                                                     Text(text = msg.body, style = MaterialTheme.typography.bodySmall)
+                                                    Text(
+                                                        text = AnjoFitFormatters.friendlyDate(msg.createdAt),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
                                                 }
-                                                IconButton(
-                                                    onClick = { onToggleHighlightMessage(msg.id, !msg.isHighlighted) }
-                                                ) {
+                                                IconButton(onClick = { onToggleHighlightMessage(msg.id, !msg.isHighlighted) }) {
                                                     Icon(
                                                         imageVector = Icons.Rounded.PushPin,
                                                         contentDescription = if (msg.isHighlighted) "Remover destaque" else "Destacar mensagem",
@@ -439,20 +414,21 @@ fun ProfileScreen(
                             }
                         }
                     }
+
+                    // Emotional Parede dos Anjos preview right inside Minha História
+                    item {
+                        EmotionalAngelWallSection(testimonials = uiState.testimonials)
+                    }
+
                     // Ajuda Recebida Summary
                     item {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenGifts() }
+                            modifier = Modifier.fillMaxWidth().clickable { onOpenGifts() }
                         ) {
-                            Row(
-                                modifier = Modifier.padding(18.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Rounded.VolunteerActivism, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                            Row(modifier = Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.VolunteerActivism, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("AJUDA RECEBIDA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -470,56 +446,23 @@ fun ProfileScreen(
 
                 1 -> {
                     item {
-                        val angels = uiState.testimonials.map { it.requesterName }.ifEmpty { emptyList() }
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            border = BorderStroke(1.dp, accents.cardBorder),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("Parede dos Anjos", style = MaterialTheme.typography.titleMedium)
-                                if (angels.isEmpty()) {
-                                    Text("Os Anjos que apoiarem sua jornada aparecerão aqui.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                } else {
-                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        items(angels) { name ->
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                AvatarRing(null, name, MaterialTheme.colorScheme.primary, size = 54.dp)
-                                                Spacer(Modifier.height(4.dp))
-                                                Text(name.substringBefore(" "), style = MaterialTheme.typography.labelSmall)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        EmotionalAngelWallSection(testimonials = uiState.testimonials, expanded = true)
                     }
                 }
 
                 2 -> {
                     item {
-                        if (uiState.gallery.isEmpty()) {
-                            Text("Nenhuma foto na sua galeria ainda.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                items(uiState.gallery) { photo ->
-                                    AsyncImage(
-                                        model = photo.imageUrl,
-                                        contentDescription = photo.caption,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.size(120.dp).clip(RoundedCornerShape(16.dp))
-                                    )
-                                }
-                            }
-                        }
+                        GalleryGridSection(
+                            photos = uiState.gallery,
+                            onPhotoClick = { fullscreenPhoto = it }
+                        )
                     }
                 }
 
                 3 -> {
                     item {
                         Text(
-                            text = "${uiState.highlightedMessages.size} mensagens recebidas. Use o botão Personalizar Perfil para fixar suas favoritas.",
+                            text = "${uiState.highlightedMessages.size} mensagens recebidas. Use Personalizar Perfil para escolher quais aparecem em destaque.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -541,7 +484,7 @@ fun ProfileScreen(
                 0 -> {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLowest,
                             border = BorderStroke(1.dp, accents.cardBorder),
                             modifier = Modifier.fillMaxWidth()
@@ -560,9 +503,7 @@ fun ProfileScreen(
                                     onClick = onOpenGifts,
                                     shape = RoundedCornerShape(50),
                                     modifier = Modifier.fillMaxWidth().height(48.dp)
-                                ) {
-                                    Text("Enviar presente ou doação via Pix")
-                                }
+                                ) { Text("Enviar presente ou doação via Pix") }
                             }
                         }
                     }
@@ -571,17 +512,20 @@ fun ProfileScreen(
                 1 -> {
                     if (uiState.testimonials.isEmpty()) {
                         item {
-                            Text("Seus acompanhamentos e depoimentos aparecerão aqui.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            EmptyStateCard(
+                                title = "Sua primeira história de impacto vem aí",
+                                subtitle = "Acompanhe alguém em um treino experimental e veja as mensagens de gratidão brilharem aqui."
+                            )
                         }
                     } else {
                         items(uiState.testimonials) { item ->
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                                 border = BorderStroke(1.dp, accents.cardBorder),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                         Text(item.requesterName, style = MaterialTheme.typography.titleSmall)
                                         StatusPill(item.tag, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary)
@@ -596,10 +540,9 @@ fun ProfileScreen(
 
                 2 -> {
                     item {
-                        Text(
-                            text = if (uiState.gallery.isEmpty()) "Adicione fotos dos treinos em grupo na sua galeria." else "${uiState.gallery.size} fotos compartilhadas.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        GalleryGridSection(
+                            photos = uiState.gallery,
+                            onPhotoClick = { fullscreenPhoto = it }
                         )
                     }
                 }
@@ -609,7 +552,7 @@ fun ProfileScreen(
                     items(uiState.achievements) { ach ->
                         val unlocked = unlockedIds.contains(ach.id)
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(18.dp),
                             color = if (unlocked) accents.goldContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -640,6 +583,188 @@ fun ProfileScreen(
 
         item { Spacer(Modifier.height(80.dp)) }
     }
+
+    // Fullscreen Photo Lightbox
+    val viewing = fullscreenPhoto
+    if (viewing != null) {
+        Dialog(
+            onDismissRequest = { fullscreenPhoto = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF0A0812))
+                    .clickable { fullscreenPhoto = null }
+            ) {
+                AsyncImage(
+                    model = viewing.imageUrl,
+                    contentDescription = viewing.caption,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize().padding(16.dp)
+                )
+                IconButton(
+                    onClick = { fullscreenPhoto = null },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(20.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f))
+                ) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Fechar foto", tint = Color.White)
+                }
+                if (viewing.caption.isNotBlank()) {
+                    Text(
+                        text = viewing.caption,
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .background(Color(0xFF0A0812).copy(alpha = 0.72f))
+                            .padding(20.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmotionalAngelWallSection(
+    testimonials: List<com.example.data.HelpTestimonial>,
+    expanded: Boolean = false
+) {
+    val accents = LocalAnjoFitColors.current
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, accents.cardBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Favorite, contentDescription = null, tint = accents.gold, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Parede dos Anjos", style = MaterialTheme.typography.titleMedium)
+                }
+                StatusPill("Acolhimento", accents.goldContainer, accents.onGoldContainer)
+            }
+
+            if (testimonials.isEmpty()) {
+                EmptyStateCard(
+                    title = "Um lugar especial espera seus Anjos",
+                    subtitle = "Cada pessoa que estender a mão e treinar ao seu lado deixará uma marca de gratidão aqui."
+                )
+            } else if (expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    testimonials.forEach { t -> AngelWallCard(t, Modifier.fillMaxWidth()) }
+                }
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(testimonials) { t -> AngelWallCard(t, Modifier.width(196.dp)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AngelWallCard(item: com.example.data.HelpTestimonial, modifier: Modifier = Modifier) {
+    val accents = LocalAnjoFitColors.current
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, accents.gold.copy(alpha = 0.35f))
+    ) {
+        Column(
+            modifier = Modifier
+                .background(
+                    Brush.verticalGradient(
+                        listOf(accents.goldContainer.copy(alpha = 0.4f), Color.Transparent)
+                    )
+                )
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AvatarRing(item.photoUrl, item.requesterName, accents.gold, size = 46.dp)
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(item.requesterName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(item.gymName, style = MaterialTheme.typography.labelSmall, color = accents.onGoldContainer, maxLines = 1)
+                }
+            }
+            Text(
+                text = "“${item.message}”",
+                style = MaterialTheme.typography.bodySmall,
+                fontStyle = FontStyle.Italic,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            StatusPill(item.tag, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun GalleryGridSection(
+    photos: List<GalleryPhoto>,
+    onPhotoClick: (GalleryPhoto) -> Unit
+) {
+    if (photos.isEmpty()) {
+        EmptyStateCard(
+            title = "Memórias de treino juntos",
+            subtitle = "Em breve sua galeria vai reunir sorrisos, conquistas e momentos especiais vividos na academia."
+        )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        photos.chunked(2).forEach { pair ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { photo ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable { onPhotoClick(photo) }
+                    ) {
+                        AsyncImage(
+                            model = photo.imageUrl,
+                            contentDescription = photo.caption,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        if (photo.caption.isNotBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .fillMaxWidth()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color.Transparent, Color(0xFF0A0812).copy(alpha = 0.78f))
+                                        )
+                                    )
+                                    .padding(10.dp)
+                            ) {
+                                Text(
+                                    text = photo.caption,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
 }
 
 @Composable
@@ -651,9 +776,7 @@ private fun RoleSwitchOption(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier
-            .height(44.dp)
-            .clickable { onClick() },
+        modifier = modifier.height(44.dp).clickable { onClick() },
         shape = RoundedCornerShape(50),
         color = if (selected) selectedColor else Color.Transparent
     ) {

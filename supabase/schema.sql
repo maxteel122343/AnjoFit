@@ -589,6 +589,23 @@ begin
   return sent_count;
 end; $$;
 
+-- Função para notificar todos os assinantes Premium ativos na virada do mês
+create or replace function public.notify_monthly_premium_renewal()
+returns integer language plpgsql security definer set search_path = public as $$
+declare total_notified integer;
+begin
+  insert into public.notifications (user_id, type, title, body, data)
+  select p.id,
+         'subscription_renewed',
+         'Seus bilhetes do mês foram renovados!',
+         format('Novo ciclo %s aberto! Você tem 1 aula gratuita em cada academia parceira.', public.current_billing_month()),
+         jsonb_build_object('billing_month', public.current_billing_month())
+    from public.profiles p
+   where p.is_premium_active = true;
+  get diagnostics total_notified = row_count;
+  return total_notified;
+end; $$;
+
 -- -----------------------------------------------------------------------------
 -- 10. ROW LEVEL SECURITY (RLS)
 -- -----------------------------------------------------------------------------

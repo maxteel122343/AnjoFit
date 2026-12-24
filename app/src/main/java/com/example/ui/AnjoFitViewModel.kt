@@ -46,6 +46,7 @@ data class AnjoFitUiState(
     val isSupabaseConfigured: Boolean = false,
     val session: UserSession? = null,
     val darkTheme: Boolean = false,
+    val onboardingDone: Boolean = true,
     val selectedCity: String = "São Paulo, SP",
     val activeRole: String = "solicitante",
     val selectedFeedCategory: String = "Todos",
@@ -116,6 +117,11 @@ class AnjoFitViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             preferences.activeRoleFlow.collect { role ->
                 _uiState.update { it.copy(activeRole = role) }
+            }
+        }
+        viewModelScope.launch {
+            preferences.onboardingDoneFlow.collect { done ->
+                _uiState.update { it.copy(onboardingDone = done) }
             }
         }
         viewModelScope.launch {
@@ -210,6 +216,13 @@ class AnjoFitViewModel(application: Application) : AndroidViewModel(application)
 
     fun toggleDarkTheme(enabled: Boolean) {
         viewModelScope.launch { preferences.setDarkTheme(enabled) }
+    }
+
+    fun completeOnboarding() {
+        viewModelScope.launch {
+            preferences.setOnboardingDone(true)
+            _uiState.update { it.copy(onboardingDone = true) }
+        }
     }
 
     fun updateCity(city: String) {

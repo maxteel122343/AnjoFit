@@ -19,6 +19,7 @@ class SessionPreferences(private val context: Context) {
         val DARK_THEME = booleanPreferencesKey("dark_theme")
         val PREFERRED_CITY = stringPreferencesKey("preferred_city")
         val ACTIVE_ROLE = stringPreferencesKey("active_role")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
     }
 
     val sessionFlow: Flow<UserSession?> = context.dataStore.data.map { prefs ->
@@ -44,6 +45,10 @@ class SessionPreferences(private val context: Context) {
 
     val activeRoleFlow: Flow<String> = context.dataStore.data.map { prefs ->
         prefs[Keys.ACTIVE_ROLE] ?: "solicitante"
+    }
+
+    val onboardingDoneFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.ONBOARDING_DONE] ?: false
     }
 
     suspend fun saveSession(session: UserSession) {
@@ -74,5 +79,9 @@ class SessionPreferences(private val context: Context) {
 
     suspend fun setActiveRole(role: String) {
         context.dataStore.edit { it[Keys.ACTIVE_ROLE] = role }
+    }
+
+    suspend fun setOnboardingDone(done: Boolean) {
+        context.dataStore.edit { it[Keys.ONBOARDING_DONE] = done }
     }
 }

@@ -36,13 +36,20 @@ No painel Developers do Mercado Pago → **Webhooks**:
 - URL: `https://vzcvtrjikhjsznxrrwoh.supabase.co/functions/v1/mercadopago-webhook`
 - Eventos: `payment`, `subscription_preapproval`, `subscription_authorized_payment`
 
-## 5. Lembretes Automáticos de Encontros (`pg_cron`)
+## 5. Lembretes Automáticos de Encontros e Renovação Mensal (`pg_cron`)
 No SQL Editor do Supabase (com extensão `pg_cron` habilitada):
 ```sql
 select cron.schedule(
   'anjofit-meetup-reminders',
   '*/5 * * * *',
   $$ select public.enqueue_upcoming_meetup_reminders(); $$
+);
+
+-- Dispara todo dia 1º às 08h (UTC-3 / 11h UTC)
+select cron.schedule(
+  'anjofit-monthly-renewal',
+  '0 11 1 * *',
+  $$ select public.notify_monthly_premium_renewal(); $$
 );
 ```
 

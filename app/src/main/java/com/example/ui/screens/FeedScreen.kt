@@ -25,10 +25,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FitnessCenter
@@ -37,17 +40,12 @@ import androidx.compose.material.icons.rounded.LocalFlorist
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Send
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +54,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -80,6 +80,7 @@ import com.example.ui.components.AnjoFitWordmark
 import com.example.ui.components.AvatarRing
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.ErrorRetryCard
+import com.example.ui.components.ShimmerFeedCardSkeleton
 import com.example.ui.components.StatusPill
 import com.example.ui.components.VerifiedBadge
 import com.example.ui.theme.LocalAnjoFitColors
@@ -114,7 +115,7 @@ fun FeedScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             Row(
@@ -127,7 +128,7 @@ fun FeedScreen(
                     Box {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
                             border = BorderStroke(1.dp, accents.cardBorder),
                             modifier = Modifier
                                 .clickable { showCityMenu = true }
@@ -226,7 +227,7 @@ fun FeedScreen(
                     .clickable { onOpenExploreGyms() }
                     .testTag("feed_gyms_hook_card"),
                 shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 border = BorderStroke(1.dp, accents.cardBorder)
             ) {
                 Row(
@@ -234,8 +235,8 @@ fun FeedScreen(
                         .background(
                             Brush.horizontalGradient(
                                 listOf(
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                                    accents.goldContainer.copy(alpha = 0.45f)
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (uiState.darkTheme) 0.45f else 0.7f),
+                                    accents.goldContainer.copy(alpha = if (uiState.darkTheme) 0.35f else 0.5f)
                                 )
                             )
                         )
@@ -258,10 +259,7 @@ fun FeedScreen(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Academias Parceiras & Premium",
-                            style = MaterialTheme.typography.titleSmall
-                        )
+                        Text("Academias Parceiras & Premium", style = MaterialTheme.typography.titleSmall)
                         Text(
                             text = "1 aula grátis/mês em cada unidade com QR Code Digital",
                             style = MaterialTheme.typography.bodySmall,
@@ -280,15 +278,8 @@ fun FeedScreen(
 
         when (val state = uiState.postsState) {
             is UiState.Loading -> {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 48.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
+                items(2) {
+                    ShimmerFeedCardSkeleton()
                 }
             }
 
@@ -305,9 +296,9 @@ fun FeedScreen(
             is UiState.Empty -> {
                 item {
                     EmptyStateCard(
-                        title = "O feed está esperando sua história",
-                        subtitle = state.message,
-                        actionLabel = "Compartilhar história",
+                        title = "Sua história pode iluminar o dia de alguém",
+                        subtitle = "Ainda não há publicações nessa categoria. Que tal dar o primeiro passo e contar como podemos treinar juntos?",
+                        actionLabel = "Compartilhar minha história",
                         onAction = onOpenCreatePost
                     )
                 }
@@ -317,11 +308,12 @@ fun FeedScreen(
                 items(state.data, key = { it.id }) { post ->
                     FeedStoryCard(
                         post = post,
+                        isDark = uiState.darkTheme,
                         isLiked = uiState.likedPostIds.contains(post.id),
                         gifts = uiState.gifts,
                         comments = uiState.postComments[post.id].orEmpty(),
                         onToggleReaction = { onToggleReaction(post.id) },
-                        onExpandComments = { onLoadComments(post.id) },
+                        onLoadComments = { onLoadComments(post.id) },
                         onSendComment = { text -> onSendComment(post.id, text) },
                         onCtaClick = { onCtaOfferHelp(post) },
                         onGiftClick = { gift -> onOpenGiftForPost(post, gift) }
@@ -337,19 +329,27 @@ fun FeedScreen(
 @Composable
 private fun FeedStoryCard(
     post: Post,
+    isDark: Boolean,
     isLiked: Boolean,
     gifts: List<DigitalGift>,
     comments: List<PostComment>,
     onToggleReaction: () -> Unit,
-    onExpandComments: () -> Unit,
+    onLoadComments: () -> Unit,
     onSendComment: (String) -> Unit,
     onCtaClick: () -> Unit,
     onGiftClick: (DigitalGift?) -> Unit
 ) {
     val accents = LocalAnjoFitColors.current
     var expandedStory by remember { mutableStateOf(false) }
-    var showComments by remember { mutableStateOf(false) }
+    var showComposer by remember { mutableStateOf(false) }
     var commentDraft by remember { mutableStateOf("") }
+
+    // Preload comments so the horizontal engagement rail shines immediately
+    LaunchedEffect(post.id) {
+        if (post.commentsCount > 0 && comments.isEmpty()) {
+            onLoadComments()
+        }
+    }
 
     val authorName = post.profiles?.fullName ?: "Membro AnjoFit"
     val isAuthorAngel = post.profiles?.activeRole == "anjo"
@@ -359,14 +359,17 @@ private fun FeedStoryCard(
         DigitalGift(slug = "mensagem_forca", name = "Presentes", priceCents = 2000, iconKey = "strength_note")
     )
 
+    val cardColor = if (isDark) Color(0xFF161324) else MaterialTheme.colorScheme.surfaceContainerLowest
+    val cardBorder = if (isDark) Color(0xFF342C52) else accents.cardBorder
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize(animationSpec = spring()),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, accents.cardBorder),
-        tonalElevation = 1.dp
+        shape = RoundedCornerShape(26.dp),
+        color = cardColor,
+        border = BorderStroke(1.dp, cardBorder),
+        shadowElevation = if (isDark) 8.dp else 2.dp
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // Author Header
@@ -401,7 +404,7 @@ private fun FeedStoryCard(
                 }
                 if (post.isFeatured) {
                     StatusPill(
-                        label = "Destaque",
+                        label = "★ Destaque",
                         containerColor = accents.goldContainer,
                         contentColor = accents.onGoldContainer
                     )
@@ -432,15 +435,29 @@ private fun FeedStoryCard(
 
             if (!post.imageUrl.isNullOrBlank()) {
                 Spacer(Modifier.height(12.dp))
-                AsyncImage(
-                    model = post.imageUrl,
-                    contentDescription = post.title.ifBlank { "Foto da história de $authorName" },
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 10f)
-                        .clip(RoundedCornerShape(18.dp))
-                )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    AsyncImage(
+                        model = post.imageUrl,
+                        contentDescription = post.title.ifBlank { "Foto da história de $authorName" },
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 10f)
+                            .clip(RoundedCornerShape(20.dp))
+                    )
+                    if (isDark) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Transparent, Color(0xFF161324).copy(alpha = 0.55f))
+                                    )
+                                )
+                        )
+                    }
+                }
             }
 
             if (post.title.isNotBlank()) {
@@ -448,7 +465,7 @@ private fun FeedStoryCard(
                 Text(
                     text = post.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.ExtraBold
                 )
             }
 
@@ -460,17 +477,39 @@ private fun FeedStoryCard(
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            if (post.story.length > 130) {
-                TextButton(
-                    onClick = { expandedStory = !expandedStory },
-                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
-                    modifier = Modifier.testTag("post_expand_button_${post.id}")
+
+            // Prominent curiosity-hook story expansion pill
+            if (post.story.length > 100) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                    modifier = Modifier
+                        .clickable { expandedStory = !expandedStory }
+                        .testTag("post_expand_button_${post.id}")
                 ) {
-                    Text(if (expandedStory) "Ver menos" else "Ler história completa")
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (expandedStory) "Ver menos" else "Ler história completa",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = if (expandedStory) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
 
             // Reactions & comments stats row
             Row(
@@ -500,8 +539,8 @@ private fun FeedStoryCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .clickable {
-                            showComments = !showComments
-                            if (showComments) onExpandComments()
+                            showComposer = !showComposer
+                            onLoadComments()
                         }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -521,82 +560,155 @@ private fun FeedStoryCard(
                 }
             }
 
-            // Expandable inline comments
-            AnimatedVisibility(visible = showComments) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            // Horizontal scrolling comment cards (engagement hook matching mockup!)
+            if (comments.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(vertical = 4.dp)
                 ) {
-                    HorizontalDivider(color = accents.cardBorder)
-                    comments.take(4).forEach { c ->
+                    items(comments) { c ->
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (isDark) Color(0xFF211C35) else MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, cardBorder),
+                            modifier = Modifier.width(248.dp)
                         ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text(
-                                    text = c.profiles?.fullName ?: "Apoiador",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(text = c.body, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = commentDraft,
-                            onValueChange = { commentDraft = it },
-                            placeholder = { Text("Escreva uma palavra de apoio...") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        IconButton(
-                            onClick = {
-                                if (commentDraft.isNotBlank()) {
-                                    onSendComment(commentDraft)
-                                    commentDraft = ""
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    AvatarRing(
+                                        imageUrl = c.profiles?.avatarUrl,
+                                        fallbackInitial = c.profiles?.fullName ?: "A",
+                                        ringColor = MaterialTheme.colorScheme.primary,
+                                        size = 30.dp
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = c.profiles?.fullName ?: "Apoiador",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = AnjoFitFormatters.friendlyDate(c.createdAt),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
-                            },
-                            modifier = Modifier.testTag("post_send_comment_button_${post.id}")
-                        ) {
-                            Icon(Icons.Rounded.Send, contentDescription = "Enviar comentário", tint = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    text = c.body,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("♡ ${c.likesCount}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        text = "Responder",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.clickable { showComposer = true }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            // Inline comment composer
+            AnimatedVisibility(visible = showComposer) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = commentDraft,
+                        onValueChange = { commentDraft = it },
+                        placeholder = { Text("Escreva uma palavra de apoio...") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    IconButton(
+                        onClick = {
+                            if (commentDraft.isNotBlank()) {
+                                onSendComment(commentDraft)
+                                commentDraft = ""
+                                showComposer = false
+                            }
+                        },
+                        modifier = Modifier.testTag("post_send_comment_button_${post.id}")
+                    ) {
+                        Icon(Icons.Rounded.Send, contentDescription = "Enviar comentário", tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
 
-            // Custom CTA button defined by post author
+            Spacer(Modifier.height(12.dp))
+
+            // High-Impact Glowing Gradient CTA Button
             val isGoldCta = post.ctaStyle == "gold"
-            Button(
-                onClick = onCtaClick,
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isGoldCta) accents.gold else MaterialTheme.colorScheme.primary,
-                    contentColor = Color.White
-                ),
+            val ctaBrush = if (isGoldCta) {
+                Brush.horizontalGradient(listOf(Color(0xFFF2CE6D), Color(0xFFC9931B)))
+            } else {
+                Brush.horizontalGradient(listOf(Color(0xFF8B5CF6), Color(0xFF5B21B6)))
+            }
+            val glowColor = if (isGoldCta) Color(0xFFE5BE5C) else Color(0xFF7C3AED)
+            val contentTint = if (isGoldCta) Color(0xFF2B1D00) else Color.White
+
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
-                    .testTag("post_cta_button_${post.id}")
+                    .height(54.dp)
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = RoundedCornerShape(50),
+                        ambientColor = glowColor,
+                        spotColor = glowColor
+                    )
+                    .clip(RoundedCornerShape(50))
+                    .background(ctaBrush)
+                    .clickable { onCtaClick() }
+                    .testTag("post_cta_button_${post.id}"),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = post.ctaLabel.ifBlank { "Quero ir com você!" },
-                    style = MaterialTheme.typography.labelLarge
-                )
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.Rounded.Favorite,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Favorite,
+                        contentDescription = null,
+                        tint = contentTint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = post.ctaLabel.ifBlank { "Quero ir com você!" },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = contentTint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = contentTint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
 
             Spacer(Modifier.height(14.dp))
@@ -628,8 +740,8 @@ private fun FeedStoryCard(
                 items(defaultGifts) { gift ->
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, accents.cardBorder),
+                        color = if (isDark) Color(0xFF211C35) else MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, cardBorder),
                         modifier = Modifier
                             .clickable { onGiftClick(gift.takeIf { it.id.isNotBlank() }) }
                             .testTag("post_gift_chip_${gift.slug}")

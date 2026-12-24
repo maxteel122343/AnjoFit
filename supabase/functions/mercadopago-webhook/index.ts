@@ -85,8 +85,8 @@ Deno.serve(async (req) => {
           await admin.from("notifications").insert({
             user_id: sub.user_id,
             type: "subscription_renewed",
-            title: "AnjoFit Premium ativo!",
-            body: "Seu benefício mensal foi liberado: 1 aula grátis em cada academia parceira este mês.",
+            title: "Seus bilhetes do mês foram renovados!",
+            body: "Aproveite 1 aula gratuita em cada academia parceira do AnjoFit Premium neste mês.",
             data: { preapproval_id: String(pre.id) },
           });
         }

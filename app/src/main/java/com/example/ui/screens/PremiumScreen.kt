@@ -290,60 +290,155 @@ fun PremiumScreen(
         }
     }
 
-    // Digital QR Code Pass Modal
+    // Premium Ticket / Boarding Pass QR Modal
     val pass = uiState.generatedPass
     if (pass != null) {
         val qrBitmap = remember(pass.qrPayload) {
             AnjoFitFormatters.generateQrBitmap(pass.qrPayload, 520)
         }
-        AlertDialog(
-            onDismissRequest = onDismissPass,
-            title = { Text("Bilhete Digital — ${pass.gymName}") },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Apresente este QR Code na recepção da academia para liberar sua aula gratuita do mês ${pass.billingMonth}.",
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center
-                    )
-                    if (qrBitmap != null) {
-                        Image(
-                            bitmap = qrBitmap,
-                            contentDescription = "QR Code do Bilhete Digital",
-                            modifier = Modifier
-                                .size(220.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color.White)
-                                .padding(10.dp)
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
+        androidx.compose.ui.window.Dialog(onDismissRequest = onDismissPass) {
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = Color(0xFF141024),
+                border = BorderStroke(1.5.dp, accents.gold),
+                shadowElevation = 20.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Ticket Header
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF5B21B6), Color(0xFF2E1065), Color(0xFF181427))
+                                )
+                            )
+                            .padding(20.dp)
                     ) {
-                        Text(
-                            text = pass.shortCode,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StatusPill("★ ANJOFIT PREMIUM", accents.gold, Color(0xFF2B1D00))
+                                Text(
+                                    text = pass.billingMonth,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = accents.gold
+                                )
+                            }
+                            Text(
+                                text = pass.gymName,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = "Bilhete Digital · Aula Gratuita Mensal",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.8f)
+                            )
+                        }
+                    }
+
+                    // Perforated ticket divider with circular side notches
+                    androidx.compose.foundation.Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(26.dp)
+                            .background(Color(0xFF141024))
+                    ) {
+                        val cy = size.height / 2f
+                        drawCircle(color = Color(0xFF0A0812), radius = 13.dp.toPx(), center = androidx.compose.ui.geometry.Offset(0f, cy))
+                        drawCircle(color = Color(0xFF0A0812), radius = 13.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width, cy))
+                        drawLine(
+                            color = Color(0xFF3E355E),
+                            start = androidx.compose.ui.geometry.Offset(22.dp.toPx(), cy),
+                            end = androidx.compose.ui.geometry.Offset(size.width - 22.dp.toPx(), cy),
+                            strokeWidth = 2.dp.toPx(),
+                            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
                         )
                     }
-                    Text(
-                        text = "Válido até: ${AnjoFitFormatters.friendlyDate(pass.expiresAt)}\nUso único · Não pode ser reutilizado nesta academia no mesmo mês.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
+
+                    // Ticket Body with QR Code
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 22.dp, vertical = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (qrBitmap != null) {
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = Color.White,
+                                shadowElevation = 6.dp
+                            ) {
+                                Image(
+                                    bitmap = qrBitmap,
+                                    contentDescription = "QR Code do Bilhete Digital",
+                                    modifier = Modifier
+                                        .size(210.dp)
+                                        .padding(12.dp)
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = accents.gold.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, accents.gold.copy(alpha = 0.6f))
+                        ) {
+                            Text(
+                                text = pass.shortCode,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = accents.gold,
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text("TITULAR", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.5f))
+                                Text(
+                                    uiState.currentProfile?.fullName ?: "Assinante Premium",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("VÁLIDO ATÉ", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.5f))
+                                Text(
+                                    AnjoFitFormatters.friendlyDate(pass.expiresAt),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "Apresente na recepção. Uso único nesta academia durante o mês ${pass.billingMonth}.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.65f),
+                            textAlign = TextAlign.Center
+                        )
+
+                        Button(
+                            onClick = onDismissPass,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                        ) {
+                            Text("Fechar bilhete")
+                        }
+                    }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = onDismissPass) { Text("Fechar") }
             }
-        )
+        }
     }
 }

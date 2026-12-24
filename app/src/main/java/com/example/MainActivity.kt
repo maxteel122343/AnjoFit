@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.Conversation
 import com.example.ui.AnjoFitViewModel
+import com.example.ui.components.AngelMatchCelebrationOverlay
 import com.example.ui.components.AuthBottomSheet
 import com.example.ui.screens.CreatePostScreen
 import com.example.ui.screens.CustomizeProfileScreen
@@ -61,11 +62,13 @@ import com.example.ui.screens.FeedScreen
 import com.example.ui.screens.GiftsDonationsScreen
 import com.example.ui.screens.MessagesScreen
 import com.example.ui.screens.NotificationsScreen
+import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.PremiumScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.QrValidatorScreen
 import com.example.ui.theme.AnjoFitTheme
 import com.example.util.NotificationHelper
+import kotlinx.coroutines.delay
 
 private enum class MainTab(
     val route: String,
@@ -108,6 +111,18 @@ private fun AnjoFitAppRoot(viewModel: AnjoFitViewModel) {
     var currentTab by remember { mutableStateOf(MainTab.Feed) }
     var overlay by remember { mutableStateOf<OverlayScreen>(OverlayScreen.None) }
     var activeConversation by remember { mutableStateOf<Conversation?>(null) }
+    var matchCelebrationName by remember { mutableStateOf<String?>(null) }
+    var pendingMatchConversation by remember { mutableStateOf<Conversation?>(null) }
+
+    LaunchedEffect(matchCelebrationName) {
+        if (matchCelebrationName != null) {
+            delay(1750)
+            activeConversation = pendingMatchConversation
+            matchCelebrationName = null
+            pendingMatchConversation = null
+            currentTab = MainTab.Messages
+        }
+    }
 
     LaunchedEffect(uiState.feedbackMessage) {
         val msg = uiState.feedbackMessage
@@ -294,8 +309,8 @@ private fun AnjoFitAppRoot(viewModel: AnjoFitViewModel) {
                                             onSendComment = { postId, text -> viewModel.addComment(postId, text) },
                                             onCtaOfferHelp = { post ->
                                                 viewModel.startConversationWith(post.authorId) { conv ->
-                                                    activeConversation = conv
-                                                    currentTab = MainTab.Messages
+                                                    pendingMatchConversation = conv
+                                                    matchCelebrationName = post.profiles?.fullName?.substringBefore(" ") ?: "esta pessoa"
                                                 }
                                             },
                                             onOpenGiftForPost = { post, _ ->
@@ -364,6 +379,17 @@ private fun AnjoFitAppRoot(viewModel: AnjoFitViewModel) {
                     onSignUp = { name, email, pass -> viewModel.signUp(name, email, pass) }
                 )
             }
+
+            if (!uiState.onboardingDone) {
+                OnboardingScreen(
+                    onFinish = { viewModel.completeOnboarding() }
+                )
+            }
+
+            AngelMatchCelebrationOverlay(
+                visible = matchCelebrationName != null,
+                personName = matchCelebrationName.orEmpty()
+            )
         }
     }
 }
