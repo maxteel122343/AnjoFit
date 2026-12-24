@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">AnjoFit</string>
+    <string name="nav_home">Início</string>
+    <string name="nav_explore">Explorar</string>
+    <string name="nav_post">Postar</string>
+    <string name="nav_messages">Mensagens</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="role_requester">Solicitante</string>
+    <string name="role_angel">Anjo</string>
+    <string name="action_retry">Tentar novamente</string>
+    <string name="action_login">Entrar</string>
+    <string name="action_signup">Criar conta</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Salvar</string>
+</resources>

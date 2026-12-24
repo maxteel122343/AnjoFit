@@ -1,0 +1,6 @@
+{
+  "name": "AnjoFit",
+  "description": "Comunidade de apoio e companhia para academia com perfis duplos (Solicitante e Anjo), academias parceiras, presentes via Pix e plano Premium.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
